@@ -34,6 +34,8 @@ type OpenAPIv3Reflector struct {
 	conf Configuration
 
 	requiredSchemas []string // Names of schemas which are used through references.
+
+	enumMap map[string]protoreflect.FieldDescriptor
 }
 
 // NewOpenAPIv3Reflector creates a new reflector.
@@ -42,6 +44,7 @@ func NewOpenAPIv3Reflector(conf Configuration) *OpenAPIv3Reflector {
 		conf: conf,
 
 		requiredSchemas: make([]string, 0),
+		enumMap:         make(map[string]protoreflect.FieldDescriptor),
 	}
 }
 
@@ -159,7 +162,7 @@ func (r *OpenAPIv3Reflector) schemaOrReferenceForMessage(message protoreflect.Me
 
 	case ".google.protobuf.Empty":
 		// Empty is closer to JSON undefined than null, so ignore this field
-		return nil //&v3.SchemaOrReference{Oneof: &v3.SchemaOrReference_Schema{Schema: &v3.Schema{Type: "null"}}}
+		return nil // &v3.SchemaOrReference{Oneof: &v3.SchemaOrReference_Schema{Schema: &v3.Schema{Type: "null"}}}
 
 	case ".google.protobuf.BoolValue":
 		return &v3.SchemaOrReference{
@@ -233,7 +236,7 @@ func (r *OpenAPIv3Reflector) schemaOrReferenceForField(field protoreflect.FieldD
 		kindSchema = wk.NewIntegerSchema(kind.String())
 
 	case protoreflect.EnumKind:
-		kindSchema = enumKindSchema(field) // Kolla custom behavior for enums
+		kindSchema = r.enumKindSchema(field) // Kolla custom behavior for enums
 
 	case protoreflect.BoolKind:
 		kindSchema = wk.NewBooleanSchema()

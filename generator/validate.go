@@ -23,7 +23,7 @@ func (g *OpenAPIv3Generator) addValidationRules(fieldSchema *v3.SchemaOrReferenc
 		return
 	}
 
-	//TODO: implement map validation
+	// TODO: implement map validation
 	if field.IsMap() {
 		return
 	}
@@ -60,17 +60,17 @@ func (g *OpenAPIv3Generator) addValidationRules(fieldSchema *v3.SchemaOrReferenc
 			return
 		}
 		schema := schema.Schema.Items.SchemaOrReference[0]
-		fieldRule(fieldRules, field, schema.Oneof.(*v3.SchemaOrReference_Schema))
+		g.fieldRule(fieldRules, field, schema.Oneof.(*v3.SchemaOrReference_Schema))
 
 		log.Printf("(TODO) Unsupported field type: list.")
 		return
 	}
 
-	fieldRule(fieldRules, field, schema)
+	g.fieldRule(fieldRules, field, schema)
 
 }
 
-func fieldRule(fieldRules *validate.FieldRules, field protoreflect.FieldDescriptor, schema *v3.SchemaOrReference_Schema) {
+func (g *OpenAPIv3Generator) fieldRule(fieldRules *validate.FieldRules, field protoreflect.FieldDescriptor, schema *v3.SchemaOrReference_Schema) {
 
 	kind := field.Kind()
 	switch kind {
@@ -145,17 +145,17 @@ func fieldRule(fieldRules *validate.FieldRules, field protoreflect.FieldDescript
 
 		var validEnums []int32
 		if enumRules.Const != nil {
-			validEnums = enumValues(field, true)
+			validEnums = g.reflect.enumValues(field)
 		} else if enumRules.In != nil {
 			validEnums = enumRules.In
 		} else if enumRules.NotIn != nil {
-			validEnums = remove(enumValues(field, false), enumRules.NotIn...)
+			validEnums = remove(g.reflect.enumValues(field), enumRules.NotIn...)
 		}
 		// we don't check enumRules.DefinedOnly because we already list the set of valid enums
-		list := enumsToV3Any(field, validEnums...)
+		list := g.reflect.enumsToV3Any(field, validEnums...)
 		schema.Schema.Enum = list
 
-	//TODO: implement protoc-gen-validate rules for the following types
+	// TODO: implement protoc-gen-validate rules for the following types
 	case protoreflect.Sint32Kind, protoreflect.Uint32Kind,
 		protoreflect.Sint64Kind, protoreflect.Uint64Kind,
 		protoreflect.Sfixed32Kind, protoreflect.Fixed32Kind, protoreflect.Sfixed64Kind,

@@ -52,7 +52,7 @@ type Configuration struct {
 }
 
 const (
-	infoURL            = "https://github.com/kollalabs/protoc-gen-openapi"
+	infoURL            = "https://github.com/Karrrrrrrr/protoc-gen-openapi-v2"
 	BuildTagPublicDocs = "public_docs"
 )
 
@@ -217,6 +217,58 @@ func (g *OpenAPIv3Generator) buildDocumentV3() *v3.Document {
 		for _, path := range d.Paths.Path {
 			path.Value.Servers = nil
 		}
+	}
+
+	for _, v := range g.reflect.enumMap {
+		ls := g.reflect.enumsToV3Any(v)
+		if true {
+			d.Components.Schemas.AdditionalProperties = append(d.Components.Schemas.AdditionalProperties, &v3.NamedSchemaOrReference{
+				Name: string(v.Enum().FullName()),
+				Value: &v3.SchemaOrReference{
+					Oneof: &v3.SchemaOrReference_Schema{
+						Schema: &v3.Schema{
+							Nullable:               false,
+							Discriminator:          nil,
+							ReadOnly:               false,
+							WriteOnly:              false,
+							Xml:                    nil,
+							ExternalDocs:           nil,
+							Example:                nil,
+							Deprecated:             false,
+							Title:                  "",
+							MultipleOf:             0,
+							Maximum:                0,
+							ExclusiveMaximum:       false,
+							Minimum:                0,
+							ExclusiveMinimum:       false,
+							MaxLength:              0,
+							MinLength:              0,
+							Pattern:                "",
+							MaxItems:               0,
+							MinItems:               0,
+							UniqueItems:            false,
+							MaxProperties:          0,
+							MinProperties:          0,
+							Required:               nil,
+							Enum:                   ls,
+							Type:                   "",
+							AllOf:                  nil,
+							OneOf:                  nil,
+							AnyOf:                  nil,
+							Not:                    nil,
+							Items:                  nil,
+							Properties:             nil,
+							AdditionalProperties:   nil,
+							Default:                nil,
+							Description:            "",
+							Format:                 "string",
+							SpecificationExtension: nil,
+						},
+					},
+				},
+			})
+		}
+
 	}
 
 	// Sort the tags.

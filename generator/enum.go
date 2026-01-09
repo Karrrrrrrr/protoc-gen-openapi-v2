@@ -1,21 +1,16 @@
 package generator
 
 import (
-	"strings"
-
 	v3 "github.com/google/gnostic/openapiv3"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-func enumKindSchema(field protoreflect.FieldDescriptor) *v3.SchemaOrReference {
-	list := enumsToV3Any(field)
-
+func (g *OpenAPIv3Reflector) enumKindSchema(field protoreflect.FieldDescriptor) *v3.SchemaOrReference {
+	g.enumMap[string(field.Enum().FullName())] = field
 	s := &v3.SchemaOrReference{
-		Oneof: &v3.SchemaOrReference_Schema{
-			Schema: &v3.Schema{
-				Format: "enum",
-				Type:   "string",
-				Enum:   list,
+		Oneof: &v3.SchemaOrReference_Reference{
+			Reference: &v3.Reference{
+				XRef: "#/components/schemas/" + string(field.Enum().FullName()),
 			},
 		},
 	}
@@ -23,9 +18,8 @@ func enumKindSchema(field protoreflect.FieldDescriptor) *v3.SchemaOrReference {
 	return s
 }
 
-func enumsToV3Any(field protoreflect.FieldDescriptor, enumValues ...int32) []*v3.Any {
-
-	stringList := enumToStringSlice(field, enumValues...)
+func (g *OpenAPIv3Reflector) enumsToV3Any(field protoreflect.FieldDescriptor, enumValues ...int32) []*v3.Any {
+	stringList := g.enumToStringSlice(field, enumValues...)
 	list := []*v3.Any{}
 	for _, v := range stringList {
 		n := &v3.Any{
@@ -36,17 +30,13 @@ func enumsToV3Any(field protoreflect.FieldDescriptor, enumValues ...int32) []*v3
 	return list
 }
 
-func enumToStringSlice(field protoreflect.FieldDescriptor, enumValues ...int32) []string {
-	removeUnspecified := len(enumValues) == 0
+func (g *OpenAPIv3Reflector) enumToStringSlice(field protoreflect.FieldDescriptor, enumValues ...int32) []string {
 	list := []string{}
 	values := field.Enum().Values()
 	for i := 0; i < values.Len(); i++ {
 		if len(enumValues) == 0 || has(enumValues, int32(values.Get(i).Index())) {
 			v := values.Get(i)
 			// skip default unspecified values
-			if removeUnspecified && strings.HasSuffix(string(v.Name()), "_UNSPECIFIED") {
-				continue
-			}
 			list = append(list, string(v.Name()))
 		}
 	}
@@ -55,16 +45,10 @@ func enumToStringSlice(field protoreflect.FieldDescriptor, enumValues ...int32) 
 }
 
 // enumValues returns of list of enum ids for a given field
-func enumValues(field protoreflect.FieldDescriptor, removeUnspecified bool) []int32 {
+func (g *OpenAPIv3Reflector) enumValues(field protoreflect.FieldDescriptor) []int32 {
 	values := field.Enum().Values()
 	var list []int32
 	for i := 0; i < values.Len(); i++ {
-		v := values.Get(i)
-		// skip default unspecified values
-		if removeUnspecified && strings.HasSuffix(string(v.Name()), "_UNSPECIFIED") {
-			continue
-		}
-
 		list = append(list, int32(values.Get(i).Index()))
 	}
 	return list
